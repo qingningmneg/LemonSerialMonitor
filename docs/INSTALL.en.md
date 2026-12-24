@@ -12,16 +12,18 @@ The installer accepts the following x64 compatibility targets:
 - Windows Server 2019, 2022, and 2025 with Desktop Experience
 - Windows Server 2019, 2022, and 2025 Server Core
 
+Starting with 0.1.2, Setup checks Windows 10/11 x64 desktop builds against a minimum of 10240. Windows 11 25H2 (26200) and 26H1 (28000) passed this automated check. Driver loading and serial capture still require verification on the target hardware.
+
 Installation requires local administrator privileges. The driver currently uses a local test certificate rather than Microsoft production signing, so the following conditions must also be met:
 
-- Secure Boot must be disabled; setup stops if it detects that Secure Boot is enabled.
-- If BitLocker or device encryption is enabled, first confirm that the recovery key is available.
+- When Secure Boot is enabled, Windows blocks the locally test-signed driver and Setup stops. We recommend keeping Secure Boot enabled even if that prevents installation.
+- Changing Secure Boot settings may trigger BitLocker recovery. If BitLocker or device encryption is enabled, first confirm that the recovery key is available.
 - Setup may enable `TESTSIGNING`; that change takes effect only after a reboot.
 - Obtain permission from the administrator or security team before installing on a company-managed computer.
 
-Setup does not disable Secure Boot, suspend or modify BitLocker, or use `nointegritychecks` to bypass Windows security mechanisms.
+The computer's UEFI firmware manages Secure Boot. Setup cannot turn it off with a click in Windows. Setup does not suspend or modify BitLocker or use `nointegritychecks` to bypass Windows security mechanisms.
 
-The 0.1.1 installation files use local test signing and have no Microsoft trust chain and no RFC 3161 public timestamp. The test certificate cannot be imported until setup has obtained administrator privileges, so the first run may still show SmartScreen or **Unknown publisher** (`未知发布者`); this is not production code signing. Download only from this project's Release and verify the SHA-256.
+The 0.1.2 installation files use local test signing and have no Microsoft trust chain and no RFC 3161 public timestamp. The test certificate cannot be imported until setup has obtained administrator privileges, so the first run may still show SmartScreen or **Unknown publisher** (`未知发布者`); this is not production code signing. Download only from this project's Release and verify the SHA-256.
 
 ## Verify After Downloading
 
@@ -38,16 +40,17 @@ The displayed SHA-256 must match the value on the release page for the same vers
 1. Double-click `LemonSerialMonitor-Setup-x64.exe`.
 2. If Windows shows SmartScreen or **User Account Control** (`用户账户控制`), continue only after confirming that the download source and SHA-256 match the same-version Release.
 3. Read the **Local Test Certificate Notice** (`本地测试证书使用说明`) in full, select the acceptance checkbox, and continue.
-4. Choose the desktop application installation location. The default is:
+4. On the **Installation Environment Check** (`安装环境检查`) page, review the Windows version, native x64 architecture, administrator privileges, Windows PowerShell, and Secure Boot status. Setup stops if Secure Boot is enabled or its status cannot be confirmed. Choose **View guidance** (`查看处理方法`), **Open System Information** (`打开系统信息`) to confirm the **Secure Boot State**, or **Check again** (`重新检测`) to refresh the result. The check never changes boot settings or restarts your computer.
+5. Once the check passes, choose the installation location for the desktop application. The default folder is shown below.
 
    ```text
    C:\Program Files\Lemon串口监控
    ```
 
-5. Choose whether to create a desktop shortcut.
-6. On the **Ready to Install** (`准备安装`) page, verify the installation mode, target location, and test-signing notice.
-7. Click **Install** (`安装`). Setup automatically validates the payload, certificate, system, directories, and existing installation state.
-8. After installation, reboot when prompted. If a reboot is required, do not assess driver availability before rebooting.
+6. Choose whether to create a desktop shortcut.
+7. On the **Ready to Install** (`准备安装`) page, verify the installation mode, target location, and test-signing notice.
+8. Click **Install** (`安装`). Setup automatically validates the payload, certificate, system, directories, and existing installation state.
+9. After installation, reboot when prompted. If a reboot is required, do not assess driver availability before rebooting.
 
 If a Windows certificate confirmation window appears during installation, compare the displayed certificate fingerprint with `BUILD-INFO.json` from the same Release. If they do not match, select **No** (`否`) and cancel installation.
 
@@ -120,7 +123,7 @@ Pay particular attention to the platform, Secure Boot, `TESTSIGNING`, test certi
 
 ## Updating During Normal Use
 
-The current 0.1.1 installer does not perform an in-place overwrite of an existing modern installation. When a new version is released:
+The current 0.1.2 installer does not perform an in-place overwrite of an existing modern installation. When a new version is released:
 
 1. **Stop** (`停止`) monitoring.
 2. Export or back up the data you need to retain.

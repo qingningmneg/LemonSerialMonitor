@@ -79,8 +79,8 @@ Describe 'Lemon graphical installer contract' {
                 ('AppName=' + $productName),
                 'AppVersion={#ProductVersion}',
                 'PrivilegesRequired=admin',
-                'ArchitecturesAllowed=x64compatible',
-                'ArchitecturesInstallIn64BitMode=x64compatible',
+                'ArchitecturesAllowed=x64os',
+                'ArchitecturesInstallIn64BitMode=x64os',
                 ('DefaultDirName={autopf}\' + $productName),
                 'DisableDirPage=no',
                 ('OutputBaseFilename=' + $productName + '-' +
@@ -266,6 +266,96 @@ Describe 'Lemon graphical installer contract' {
         $body.Contains(
             ("ErrorText := '{0}';" -f $genericFailure)) |
             Should Be $true
+    }
+
+    It 'checks the environment after the license and before extracting the payload' {
+        $text = Get-Content -Raw -LiteralPath $innoPath -Encoding UTF8
+        $text | Should Match 'CreateCustomPage\(wpLicense,'
+        $text | Should Match 'GetWindowsVersionEx\(Version\)'
+        $text | Should Match 'Version\.Build >= 10240'
+        $text | Should Match '\bIsX64OS\b'
+        $text | Should Match '\bIsAdmin\b'
+        $text | Should Match 'FileExists\(PowerShellPath\)'
+        $text | Should Match (
+            '(?s)procedure CurPageChanged\b.*?EnvironmentPage\.ID.*?RefreshEnvironment')
+        $text | Should Match (
+            '(?s)function NextButtonClick\b.*?EnvironmentPage\.ID.*?' +
+            'Result := RefreshEnvironment')
+        $text | Should Match 'WizardForm\.NextButton\.Enabled := Result'
+        $prepare = [regex]::Match(
+            $text, '(?s)function PrepareToInstall\b.*?\r?\nend;').Value
+        $prepare | Should Match (
+            '(?s)if not CheckInstallEnvironment\(.*?\) then\s*begin\s*' +
+            'Result := .*?Exit;.*?ExtractTemporaryFiles.*?RunInstallTransaction')
+    }
+
+    It 'accepts only disabled Secure Boot or a confirmed legacy BIOS fallback' {
+        $text = Get-Content -Raw -LiteralPath $innoPath -Encoding UTF8
+        $probe = [regex]::Match(
+            $text, '(?s)function CheckSecureBoot\b.*?\r?\nend;').Value
+        $probe | Should Match (
+            '(?s)Result := False;.*?RegQueryDWordValue\(HKLM64,.*?' +
+            'SYSTEM\\CurrentControlSet\\Control\\SecureBoot\\State.*?' +
+            'UEFISecureBootEnabled.*?Result := State = 0;.*?Exit;')
+        $probe | Should Match (
+            '(?s)GetFirmwareType\(Firmware\) <> 0.*?' +
+            'Firmware = FirmwareTypeBios.*?Result := True;')
+        $text | Should Match 'FirmwareTypeBios = 1;'
+        $text | Should Match 'GetFirmwareType@kernel32\.dll stdcall'
+        $text | Should Match 'CheckSecureBoot\(.*?\)'
+        $text | Should Not Match '(?i)\b(bcdedit|shutdown|Restart-Computer|RegWriteDWordValue)\b'
+    }
+
+    It 'provides recheck, system information and safe troubleshooting controls' {
+        $text = Get-Content -Raw -LiteralPath $innoPath -Encoding UTF8
+        foreach ($caption in @(
+                (ConvertFrom-TestCodePoints @(0x91cd, 0x65b0, 0x68c0, 0x6d4b)),
+                (ConvertFrom-TestCodePoints @(0x6253, 0x5f00, 0x7cfb, 0x7edf, 0x4fe1, 0x606f)),
+                (ConvertFrom-TestCodePoints @(0x67e5, 0x770b, 0x5904, 0x7406, 0x65b9, 0x6cd5)))) {
+            $text.Contains($caption) | Should Be $true
+        }
+        $text | Should Match 'ExpandConstant\(''\{sys\}\\msinfo32\.exe''\)'
+        $text | Should Match 'SW_SHOWNORMAL,\s*ewNoWait'
+        $text | Should Match 'BitLocker'
+        $text | Should Match '(?s)procedure InitializeWizard\b.*?if WizardSilent then\s*Exit;'
+        $text | Should Match '(?s)procedure RecheckClick\b.*?RefreshEnvironment'
+    }
+
+    It 'explains only the Secure Boot driver block in Chinese and preserves other errors' {
+        $transaction = Get-Content -Raw -Encoding UTF8 -LiteralPath (
+            Join-Path $repoRoot 'scripts\Install-CommMonitor.ps1')
+        $message = 'Secure Boot is enabled and blocks this local test-signed driver.'
+        $transaction | Should Match (
+            'if \(Get-LemonSecureBootEnabled\)\s*\{\s*throw ' +
+                [regex]::Escape("'$message'"))
+
+        $text = Get-Content -Raw -LiteralPath $innoPath -Encoding UTF8
+        $branch = [regex]::Match($text, (
+            '(?s)function RunInstallTransaction\b.*?' +
+            'TransactionMessage := JsonStringValue\(ResultJson, ''Message''\);\s*' +
+            [regex]::Escape("if TransactionMessage = '$message' then") +
+            '\s*ErrorText := (?<notice>.*?)\s*else if TransactionMessage <> '''' then'))
+        $branch.Success | Should Be $true
+        if (-not $branch.Success) {
+            return
+        }
+
+        $notice = $branch.Groups['notice'].Value
+        foreach ($required in @(
+                (ConvertFrom-TestCodePoints @(
+                    0x5df2, 0x5f00, 0x542f, 0x5b89, 0x5168, 0x542f, 0x52a8)),
+                (ConvertFrom-TestCodePoints @(
+                    0x672c, 0x5730, 0x6d4b, 0x8bd5, 0x7b7e, 0x540d)),
+                (ConvertFrom-TestCodePoints @(
+                    0x65e0, 0x6cd5, 0x52a0, 0x8f7d)),
+                (ConvertFrom-TestCodePoints @(
+                    0x4e0d, 0x5efa, 0x8bae, 0x66f4, 0x6539, 0x5b89, 0x5168, 0x8bbe, 0x7f6e)),
+                (ConvertFrom-TestCodePoints @(
+                    0x82e5, 0x540e, 0x7eed, 0x53d1, 0x5e03)),
+                (ConvertFrom-TestCodePoints @(
+                    0x7ecf, 0x5fae, 0x8f6f, 0x7b7e, 0x540d, 0x7684, 0x9a71, 0x52a8)))) {
+            $notice.Contains($required) | Should Be $true
+        }
     }
 
     It 'discloses certificate trust test-signing reboot and complete data deletion' {

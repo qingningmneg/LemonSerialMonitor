@@ -1,5 +1,5 @@
 #define ProductName "Lemon串口监控"
-#define ProductVersion "0.1.1"
+#define ProductVersion "0.1.2"
 #define ProductAppId "{F5B0783F-74F4-4058-90D1-5A4ACC4254A7}"
 #define PayloadRoot "..\artifacts\phase1"
 
@@ -19,8 +19,8 @@ DefaultGroupName=Lemon串口监控
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=
-ArchitecturesAllowed=x64compatible
-ArchitecturesInstallIn64BitMode=x64compatible
+ArchitecturesAllowed=x64os
+ArchitecturesInstallIn64BitMode=x64os
 MinVersion=10.0.10240
 LicenseFile=TEST_CERTIFICATE_AGREEMENT.zh-CN.txt
 OutputDir=..\artifacts\installer
@@ -90,8 +90,13 @@ Name: "{commonprograms}\Lemon串口监控 完整操作手册"; Filename: "{app}\
 const
   InstallerRoot = '{commonappdata}\LemonSerialMonitor\Installer';
   TaskEnumHidden = 1;
+  FirmwareTypeBios = 1;
+  FirmwareTypeUefi = 2;
 
 var
+  EnvironmentPage: TWizardPage;
+  EnvironmentSummary: TNewStaticText;
+  EnvironmentReport: TNewMemo;
   PayloadExtracted: Boolean;
   SystemInstallCompleted: Boolean;
   SetupFullyCompleted: Boolean;
@@ -107,6 +112,9 @@ var
 procedure ExitProcess(uExitCode: Integer);
   external 'ExitProcess@kernel32.dll stdcall';
 
+function GetFirmwareType(var Firmware: Cardinal): Integer;
+  external 'GetFirmwareType@kernel32.dll stdcall';
+
 function QuoteArgument(const Value: String): String;
 begin
   Result := '"' + Value + '"';
@@ -115,6 +123,199 @@ end;
 function PowerShellPath: String;
 begin
   Result := ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe');
+end;
+
+function CheckSecureBoot(var Detail: String): Boolean;
+var
+  State, Firmware: Cardinal;
+begin
+  Result := False;
+  Detail := '安全启动：无法确认状态，请打开系统信息核对。';
+  if RegQueryDWordValue(HKLM64,
+    'SYSTEM\CurrentControlSet\Control\SecureBoot\State',
+    'UEFISecureBootEnabled', State) then
+  begin
+    Result := State = 0;
+    if Result then
+      Detail := '安全启动：已关闭。'
+    else if State = 1 then
+      Detail := '安全启动：已开启，Windows 无法加载本地测试签名的驱动。';
+    Exit;
+  end;
+
+  { A missing registry value alone does not mean Secure Boot is off. }
+  if GetFirmwareType(Firmware) <> 0 then
+  begin
+    if Firmware = FirmwareTypeBios then
+    begin
+      Result := True;
+      Detail := '安全启动：传统 BIOS 不支持此功能。';
+    end
+    else if Firmware = FirmwareTypeUefi then
+      Detail := '安全启动：未能读取 UEFI 状态，请打开系统信息核对。';
+  end;
+end;
+
+procedure AddEnvironmentResult(var Details: String; var Passed: Boolean;
+  OK: Boolean; const Description: String);
+begin
+  if Details <> '' then
+    Details := Details + #13#10#13#10;
+  if OK then
+    Details := Details + '【通过】'
+  else
+  begin
+    Passed := False;
+    Details := Details + '【未通过】';
+  end;
+  Details := Details + Description;
+end;
+
+function CheckInstallEnvironment(var Details: String): Boolean;
+var
+  Version: TWindowsVersion;
+  Detail: String;
+  BootOK, WindowsOK, Passed: Boolean;
+begin
+  Details := '';
+  Passed := True;
+  BootOK := CheckSecureBoot(Detail);
+  AddEnvironmentResult(Details, Passed, BootOK, Detail);
+
+  GetWindowsVersionEx(Version);
+  WindowsOK := (Version.Major > 10) or
+    ((Version.Major = 10) and (Version.Build >= 10240));
+  Detail := 'Windows 版本：' + GetWindowsVersionString;
+  if not WindowsOK then
+    Detail := Detail + '，至少需要 Windows 10（构建 10240）。';
+  AddEnvironmentResult(Details, Passed, WindowsOK, Detail);
+
+  if IsX64OS then
+    Detail := '系统架构：原生 x64。'
+  else
+    Detail := '系统架构：驱动需要原生 x64，不支持 ARM64 或 x86。';
+  AddEnvironmentResult(Details, Passed, IsX64OS, Detail);
+
+  if IsAdmin then
+    Detail := '管理员权限：已获得。'
+  else
+    Detail := '管理员权限：请以管理员身份重新运行安装程序。';
+  AddEnvironmentResult(Details, Passed, IsAdmin, Detail);
+
+  if FileExists(PowerShellPath) then
+    AddEnvironmentResult(Details, Passed, True, 'Windows PowerShell：已找到。')
+  else
+    AddEnvironmentResult(Details, Passed, False, '缺少文件：' + PowerShellPath);
+  Result := Passed;
+end;
+
+function RefreshEnvironment: Boolean;
+var
+  Details: String;
+begin
+  Result := CheckInstallEnvironment(Details);
+  EnvironmentReport.Lines.Text := Details;
+  if Result then
+    EnvironmentSummary.Caption := '基本检查通过，可以继续安装。'
+  else
+    EnvironmentSummary.Caption := '暂时无法安装，请查看未通过的项目。';
+  WizardForm.NextButton.Enabled := Result;
+end;
+
+procedure RecheckClick(Sender: TObject);
+begin
+  RefreshEnvironment;
+end;
+
+procedure SystemInfoClick(Sender: TObject);
+var
+  ResultCode: Integer;
+begin
+  if not ExecAsOriginalUser(ExpandConstant('{sys}\msinfo32.exe'), '',
+    ExpandConstant('{sys}'), SW_SHOWNORMAL, ewNoWait, ResultCode) then
+    MsgBox('无法打开系统信息。' + SysErrorMessage(ResultCode), mbError, MB_OK);
+end;
+
+procedure EnvironmentHelpClick(Sender: TObject);
+begin
+  MsgBox(
+    '安全启动' + #13#10 +
+    '在“系统信息”的“系统摘要”中查看“安全启动状态”。若已开启或无法确认，' +
+    '请保留当前安全设置并取消安装。当前驱动只有本地测试签名，' +
+    '若后续发布经微软签名的驱动，请使用该版本。' + #13#10#13#10 +
+    '不建议为安装驱动降低安全设置。固件变更可能触发 BitLocker 恢复，' +
+    '请妥善保管恢复密钥。企业设备请联系管理员。' + #13#10#13#10 +
+    '其他项目' + #13#10 +
+    '请使用受支持的原生 x64 系统，以管理员身份运行安装程序。' +
+    '若缺少 Windows PowerShell，请联系管理员修复系统组件。' + #13#10#13#10 +
+    '处理后点击“重新检测”。本页不会修改系统设置或重启电脑。',
+    mbInformation, MB_OK);
+end;
+
+procedure AddEnvironmentButton(Index: Integer; const Title: String;
+  Handler: TNotifyEvent);
+var
+  Button: TNewButton;
+  Gap, ButtonWidth, ButtonHeight: Integer;
+begin
+  Gap := ScaleX(8);
+  ButtonWidth := (EnvironmentPage.SurfaceWidth - 2 * Gap) div 3;
+  ButtonHeight := WizardForm.NextButton.Height;
+  Button := TNewButton.Create(EnvironmentPage);
+  Button.Parent := EnvironmentPage.Surface;
+  Button.SetBounds(Index * (ButtonWidth + Gap),
+    EnvironmentPage.SurfaceHeight - ButtonHeight, ButtonWidth, ButtonHeight);
+  Button.Anchors := [akLeft, akBottom];
+  Button.Caption := Title;
+  Button.OnClick := Handler;
+end;
+
+procedure InitializeWizard;
+var
+  ReportTop: Integer;
+begin
+  if WizardSilent then
+    Exit;
+  EnvironmentPage := CreateCustomPage(wpLicense, '安装环境检查',
+    '检查驱动所需的系统条件。本页只读取信息，不会修改安全设置。');
+  EnvironmentSummary := TNewStaticText.Create(EnvironmentPage);
+  EnvironmentSummary.Parent := EnvironmentPage.Surface;
+  EnvironmentSummary.AutoSize := False;
+  EnvironmentSummary.Font.Style := [fsBold];
+  EnvironmentSummary.SetBounds(0, 0, EnvironmentPage.SurfaceWidth,
+    WizardForm.NextButton.Height);
+  EnvironmentSummary.Anchors := [akLeft, akTop, akRight];
+
+  ReportTop := EnvironmentSummary.Height + ScaleY(4);
+  EnvironmentReport := TNewMemo.Create(EnvironmentPage);
+  EnvironmentReport.Parent := EnvironmentPage.Surface;
+  EnvironmentReport.SetBounds(0, ReportTop, EnvironmentPage.SurfaceWidth,
+    EnvironmentPage.SurfaceHeight - ReportTop - WizardForm.NextButton.Height - ScaleY(12));
+  EnvironmentReport.Anchors := [akLeft, akTop, akRight, akBottom];
+  EnvironmentReport.ReadOnly := True;
+  EnvironmentReport.WordWrap := True;
+  EnvironmentReport.ScrollBars := ssVertical;
+
+  AddEnvironmentButton(0, '重新检测', @RecheckClick);
+  AddEnvironmentButton(1, '打开系统信息', @SystemInfoClick);
+  AddEnvironmentButton(2, '查看处理方法', @EnvironmentHelpClick);
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  if WizardSilent then
+    Exit;
+  if CurPageID = EnvironmentPage.ID then
+    RefreshEnvironment;
+end;
+
+function NextButtonClick(CurPageID: Integer): Boolean;
+begin
+  Result := True;
+  if WizardSilent then
+    Exit;
+  if CurPageID = EnvironmentPage.ID then
+    Result := RefreshEnvironment;
 end;
 
 function PayloadPath: String;
@@ -304,7 +505,10 @@ begin
   if (ResultCode <> 0) and (ResultCode <> 3010) then
   begin
     TransactionMessage := JsonStringValue(ResultJson, 'Message');
-    if TransactionMessage <> '' then
+    if TransactionMessage = 'Secure Boot is enabled and blocks this local test-signed driver.' then
+      ErrorText := '此电脑已开启安全启动。当前驱动只有本地测试签名，Windows 无法加载该驱动。' + #13#10 +
+        '不建议更改安全设置。若后续发布经微软签名的驱动，请使用该版本安装。'
+    else if TransactionMessage <> '' then
       ErrorText := '底层安装事务失败：' + TransactionMessage
     else
       ErrorText := '底层安装事务失败。请查看安装日志后重试。';
@@ -332,6 +536,11 @@ begin
   Result := '';
   NeedsRestart := False;
   try
+    if not CheckInstallEnvironment(ErrorText) then
+    begin
+      Result := '安装环境检查未通过。' + #13#10 + ErrorText;
+      Exit;
+    end;
     if not PayloadExtracted then
     begin
       ExtractedCount := ExtractTemporaryFiles('LemonPayload\*');

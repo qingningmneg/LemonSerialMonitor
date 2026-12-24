@@ -82,10 +82,10 @@ Output:
 
 ```text
 artifacts\installer\Lemon串口监控-安装程序-x64.exe
-artifacts\release\0.1.1\
+artifacts\release\0.1.2\
 ```
 
-`artifacts\installer\Lemon串口监控-安装程序-x64.exe` is the local build-source filename. Public download names in `artifacts\release\0.1.1` are separate; the directory contains only six files that can be uploaded publicly:
+`artifacts\installer\Lemon串口监控-安装程序-x64.exe` is the local build-source filename. Public download names in `artifacts\release\0.1.2` are separate; the directory contains only six files that can be uploaded publicly:
 
 1. `LemonSerialMonitor-Setup-x64.exe`
 2. `LemonSerialMonitor-User-Manual-zh-CN.pdf`
@@ -103,7 +103,7 @@ If a release directory already exists, you can verify it independently again:
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\Test-ReleaseBundle.ps1 `
-  -Version 0.1.1
+  -Version 0.1.2
 ```
 
 On successful verification, the script outputs `Status: Verified`, the installer SHA-256, the signing-certificate fingerprint, and the file count. Verification fails if any file is added, missing, or modified in the directory.

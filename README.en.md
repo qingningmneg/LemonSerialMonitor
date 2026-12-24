@@ -8,7 +8,7 @@
 
 I built Lemon Serial Monitor (Lemon串口监控) because I wanted an MIT-licensed, open-source Windows x64 serial-port monitor, COM-port monitor, and serial sniffer for read-only COM-port capture and serial traffic analysis. Commercial use is allowed. Its kernel filter driver copies completed read, write, and control events without the desktop application opening or occupying the monitored COM port; the WPF UI, CLI, and MCP support interactive inspection, automation, and AI-assisted hardware/software debugging. Compatibility targets include Windows 10/11 x64 and Windows Server 2019/2022/2025 x64; Server Core installs only non-UI components, and the validation limits are documented below.
 
-The current version is `0.1.1` and is licensed under [MIT](LICENSE). Personal use, commercial use (including for-profit use and sale), modification, redistribution, and sublicensing are permitted. If you distribute copies or substantial portions of the software, you must retain `Copyright (c) 2026 qingningmneg` and the MIT permission notice.
+The current version is `0.1.2` and is licensed under [MIT](LICENSE). Personal use, commercial use (including for-profit use and sale), modification, redistribution, and sublicensing are permitted. If you distribute copies or substantial portions of the software, you must retain `Copyright (c) 2026 qingningmneg` and the MIT permission notice.
 
 ## Download and installation
 
@@ -16,17 +16,19 @@ Download the latest [`LemonSerialMonitor-Setup-x64.exe`](https://github.com/qing
 
 You do not need to open PowerShell to install it:
 
-1. Double-click the installer.
+1. Double-click the installer and grant administrator permission when Windows prompts you.
 2. Read and accept the **Local Test Certificate Notice** (`本地测试证书使用说明`).
-3. Choose where to install the desktop application.
-4. Click **Install** (`安装`) and grant administrator permission when Windows prompts you.
-5. If setup asks for a restart, save your work and restart as instructed. Open the application after Windows has restarted.
+3. Review Secure Boot on the **Installation Environment Check** (`安装环境检查`) page. You can view guidance, open Windows **System Information** to verify the status, or repeat the check. The check never restarts your computer.
+4. Once the check passes, choose where to install the desktop application and click **Install** (`安装`).
+5. If Setup requests a restart, save your work and restart Windows before opening the application.
 
-The current driver uses a local test certificate; it is not signed with Microsoft production signing. Setup verifies the installation package, imports the bundled public-key certificate, and may enable Windows `TESTSIGNING` when required. It does not disable Secure Boot or modify BitLocker. Setup stops when Secure Boot is enabled.
+**Setup stops if Secure Boot is enabled or its status cannot be confirmed.** The installer cannot turn off Secure Boot with a click in Windows and leaves BitLocker settings unchanged. Changing Secure Boot settings can trigger BitLocker recovery. We recommend keeping Secure Boot enabled even if that prevents installation.
 
-The test certificate cannot be imported until setup has administrator permission, so Windows may still show SmartScreen or “Unknown publisher” when you first double-click the installer. The 0.1.1 release files are locally test-signed, but they have no Microsoft trust chain and no RFC 3161 public timestamp. Download them only from this project's Release and verify `SHA256SUMS.txt` first.
+The current driver uses a local test certificate and has no Microsoft production signature. Setup verifies the installation package, imports the bundled public certificate, and may enable Windows `TESTSIGNING` when required.
 
-Version 0.1.1 does not support overwriting an existing installation made by the current installer. Before updating, stop monitoring and back up your data, perform a full uninstall with the old version, restart if prompted, and then install the new version.
+The test certificate cannot be imported until setup has administrator permission, so Windows may still show SmartScreen or “Unknown publisher” when you first double-click the installer. The 0.1.2 release files are locally test-signed, but they have no Microsoft trust chain and no RFC 3161 public timestamp. Download them only from this project's Release and verify `SHA256SUMS.txt` first.
+
+Version 0.1.2 does not support overwriting an existing installation made by the current installer. Before updating, stop monitoring and back up your data, perform a full uninstall with the old version, restart if prompted, and then install the new version.
 
 See [Installation and uninstall](docs/INSTALL.en.md) for the complete instructions.
 
@@ -40,11 +42,13 @@ The complete operating manual is available in Simplified Chinese: [PDF manual (S
 - Windows Server 2022 x64 (Desktop Experience / Server Core)
 - Windows Server 2025 x64 (Desktop Experience / Server Core)
 
+Version 0.1.2 fixes the `Unsupported Desktop build` installation error on Windows 11 25H2 (build 26200) and 26H1 (build 28000). Both build numbers passed automated installer checks. Driver loading and serial capture still need verification on physical systems running those versions.
+
 Server Core does not install the WPF desktop application. It installs only the driver, background service, AI/command-line interfaces, and documentation. Setup rejects x86, ARM64, unknown Windows Server builds, and environments where Secure Boot is enabled.
 
-The 0.1.0 historical baseline on a physical Windows 11 x64 system completed graphical installation, restart, service cold start, desktop connection, JSON CLI, and MCP checks. That candidate validation chain also completed a full uninstall of the previous candidate and a clean installation of the 0.1.0 code candidate. When no serial device is attached, the background service remains running. After you click **Refresh Ports** (`刷新端口`), an empty port list and a temporarily unavailable driver are normal; attach a real device and refresh again. This is historical 0.1.0 evidence, not a new 0.1.1 acceptance result.
+The 0.1.0 historical baseline on a physical Windows 11 x64 system completed graphical installation, restart, service cold start, desktop connection, JSON CLI, and MCP checks. That candidate validation chain also completed a full uninstall of the previous candidate and a clean installation of the 0.1.0 code candidate. When no serial device is attached, the background service remains running. After you click **Refresh Ports** (`刷新端口`), an empty port list and a temporarily unavailable driver are normal; attach a real device and refresh again. This is historical 0.1.0 evidence, not a new 0.1.2 acceptance result.
 
-In the 0.1.0 historical baseline, GitHub-hosted desktop runners for Windows Server 2022/2025 completed platform detection, managed tests, and installation-contract checks, but did not load the kernel driver. Server Core received component-layout contract tests only, and the Server 2019 self-hosted job was not run. Version 0.1.1 adds no end-to-end acceptance testing for driver installation, restart, capture, AI, and uninstall on a physical or virtual Server system. These versions are compatibility targets, not hardware certification. See the [0.1.1 release notes](docs/RELEASE_NOTES_0.1.1.en.md) for the exact scope.
+In the 0.1.0 historical baseline, GitHub-hosted desktop runners for Windows Server 2022/2025 completed platform detection, managed tests, and installation-contract checks, but did not load the kernel driver. Server Core received component-layout contract tests only, and the Server 2019 self-hosted job was not run. Version 0.1.2 adds no end-to-end acceptance testing for driver installation, restart, capture, AI, and uninstall on a physical or virtual Server system. These versions are compatibility targets, not hardware certification. See the [0.1.2 release notes](docs/RELEASE_NOTES_0.1.2.en.md) for the exact scope.
 
 ## How it differs from a conventional serial terminal or assistant
 
@@ -125,7 +129,7 @@ Start a full uninstall from **Settings → Apps → Installed apps**, select **L
 
 The repository already contains the validated DOCX/PDF manuals required to build the installer. Building from source also requires Visual Studio 2022, the WDK, Spectre libraries, the .NET SDK, Pester, and Inno Setup 6.7.3. See [Build instructions](docs/BUILD.en.md) for the build, signing, test, and installer commands.
 
-See [Security](docs/SECURITY.en.md) for the security boundaries and threat model, and the [0.1.1 release notes](docs/RELEASE_NOTES_0.1.1.en.md) for version changes.
+See [Security](docs/SECURITY.en.md) for the security boundaries and threat model, and the [0.1.2 release notes](docs/RELEASE_NOTES_0.1.2.en.md) for version changes.
 
 ## Open-source license
 

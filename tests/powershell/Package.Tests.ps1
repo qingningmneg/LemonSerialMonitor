@@ -151,8 +151,8 @@ Describe 'CommMonitor package completeness' {
                 'BUILD.en.md',
                 'SECURITY.md',
                 'SECURITY.en.md',
-                'RELEASE_NOTES_0.1.1.md',
-                'RELEASE_NOTES_0.1.1.en.md')) {
+                'RELEASE_NOTES_0.1.2.md',
+                'RELEASE_NOTES_0.1.2.en.md')) {
             $localBuildText.Contains("'$documentName'") | Should Be $true
         }
         foreach ($rootDocumentName in @(
@@ -233,8 +233,8 @@ Describe 'CommMonitor package completeness' {
             '-Path (Join-Path $docsOutput $releaseDocumentName)') |
             Should Be $true
         foreach ($releaseDocumentName in @(
-                'RELEASE_NOTES_0.1.1.md',
-                'RELEASE_NOTES_0.1.1.en.md')) {
+                'RELEASE_NOTES_0.1.2.md',
+                'RELEASE_NOTES_0.1.2.en.md')) {
             $localBuildText.Contains("'$releaseDocumentName'") |
                 Should Be $true
         }
@@ -270,8 +270,8 @@ Describe 'CommMonitor package completeness' {
                 'BUILD.en.md',
                 'SECURITY.md',
                 'SECURITY.en.md',
-                'RELEASE_NOTES_0.1.1.md',
-                'RELEASE_NOTES_0.1.1.en.md')) {
+                'RELEASE_NOTES_0.1.2.md',
+                'RELEASE_NOTES_0.1.2.en.md')) {
             Copy-Item `
                 -LiteralPath (Join-Path $repoRoot "docs\$documentName") `
                 -Destination $installedDocs
@@ -284,8 +284,8 @@ Describe 'CommMonitor package completeness' {
             -Destination $installedExamples `
             -Recurse
         foreach ($releaseDocumentName in @(
-                'RELEASE_NOTES_0.1.1.md',
-                'RELEASE_NOTES_0.1.1.en.md')) {
+                'RELEASE_NOTES_0.1.2.md',
+                'RELEASE_NOTES_0.1.2.en.md')) {
             Convert-LemonPackagedRepositoryLicenseLink `
                 -Path (Join-Path $installedDocs $releaseDocumentName)
         }
