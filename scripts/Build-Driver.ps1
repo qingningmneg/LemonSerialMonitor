@@ -180,6 +180,8 @@ function Invoke-WdkBuild {
     )
     if ($EnableCodeAnalysis) {
         $msbuildArguments += '/p:RunCodeAnalysis=true'
+        # MSB8085 describes the error hierarchy. Keep structured diagnostics and omit only its banner.
+        $msbuildArguments += '/p:LogStructuredOutputMessage=false'
     }
     $commandLine = 'call "{0}" -arch=x64 -host_arch=x64 >nul && "{1}" {2}' -f `
         $vsDevCmd,
