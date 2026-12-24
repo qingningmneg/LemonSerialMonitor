@@ -2,23 +2,17 @@
 
 [简体中文](README.md) | [English](README.en.md)
 
-[![Latest release](https://img.shields.io/github/v/release/qingningmneg/LemonSerialMonitor?display_name=tag&sort=semver&label=release)](https://github.com/qingningmneg/LemonSerialMonitor/releases/latest) [![Total downloads](https://img.shields.io/github/downloads/qingningmneg/LemonSerialMonitor/total?label=downloads)](https://github.com/qingningmneg/LemonSerialMonitor/releases) [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE) [![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&logoColor=white)](#compatibility-targets)
+[![Download the latest Windows x64 installer](https://img.shields.io/github/v/release/qingningmneg/LemonSerialMonitor?display_name=tag&label=Download%20x64)](https://github.com/qingningmneg/LemonSerialMonitor/releases/latest/download/LemonSerialMonitor-Setup-x64.exe) [![Total downloads](https://img.shields.io/github/downloads/qingningmneg/LemonSerialMonitor/total?label=downloads)](https://github.com/qingningmneg/LemonSerialMonitor/releases) [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE) [![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4?logo=windows&logoColor=white)](#compatibility-targets)
+
+**[Download the latest Windows x64 installer](https://github.com/qingningmneg/LemonSerialMonitor/releases/latest/download/LemonSerialMonitor-Setup-x64.exe)** · [Release notes](https://github.com/qingningmneg/LemonSerialMonitor/releases/latest) · [SHA-256 checksums](https://github.com/qingningmneg/LemonSerialMonitor/releases/latest/download/SHA256SUMS.txt)
 
 I built Lemon Serial Monitor (Lemon串口监控) because I wanted an MIT-licensed, open-source Windows x64 serial-port monitor, COM-port monitor, and serial sniffer for read-only COM-port capture and serial traffic analysis. Commercial use is allowed. Its kernel filter driver copies completed read, write, and control events without the desktop application opening or occupying the monitored COM port; the WPF UI, CLI, and MCP support interactive inspection, automation, and AI-assisted hardware/software debugging. Compatibility targets include Windows 10/11 x64 and Windows Server 2019/2022/2025 x64; Server Core installs only non-UI components, and the validation limits are documented below.
 
 The current version is `0.1.1` and is licensed under [MIT](LICENSE). Personal use, commercial use (including for-profit use and sale), modification, redistribution, and sublicensing are permitted. If you distribute copies or substantial portions of the software, you must retain `Copyright (c) 2026 qingningmneg` and the MIT permission notice.
 
-**[Download `LemonSerialMonitor-Setup-x64.exe` directly](https://github.com/qingningmneg/LemonSerialMonitor/releases/latest/download/LemonSerialMonitor-Setup-x64.exe)**
-
-After downloading, verify the installer with the corresponding Release's `SHA256SUMS.txt`.
-
 ## Download and installation
 
-The official installer is published on the project's GitHub **Releases** page under this filename:
-
-```text
-LemonSerialMonitor-Setup-x64.exe
-```
+Download the latest [`LemonSerialMonitor-Setup-x64.exe`](https://github.com/qingningmneg/LemonSerialMonitor/releases/latest/download/LemonSerialMonitor-Setup-x64.exe). Before installation, verify the file against [`SHA256SUMS.txt`](https://github.com/qingningmneg/LemonSerialMonitor/releases/latest/download/SHA256SUMS.txt) from the same release.
 
 You do not need to open PowerShell to install it:
 
