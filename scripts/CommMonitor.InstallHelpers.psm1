@@ -8854,11 +8854,12 @@ function Assert-CommMonitorSupportedPlatformBuild {
     if ($PlatformBuild -isnot [int]) {
         throw 'Platform build must be a raw integer.'
     }
-    $supportedBuilds = if ([string]::Equals(
+    $supported = if ([string]::Equals(
             [string]$PlatformKind,
             'Desktop',
             [StringComparison]::Ordinal)) {
-        @(19045, 22000, 22621, 22631, 26100)
+        # Match the Windows 10 minimum in Resolve-LemonWindowsPlatform and Inno Setup.
+        $PlatformBuild -ge 10240
     }
     elseif ([string]::Equals(
             [string]$PlatformKind,
@@ -8868,13 +8869,13 @@ function Assert-CommMonitorSupportedPlatformBuild {
             [string]$PlatformKind,
             'ServerCore',
             [StringComparison]::Ordinal)) {
-        @(17763, 20348, 26100)
+        $PlatformBuild -in @(17763, 20348, 26100)
     }
     else {
         [void](Get-CommMonitorExpectedPlatformComponents -PlatformKind $PlatformKind)
-        @()
+        $false
     }
-    if ([int]$PlatformBuild -notin $supportedBuilds) {
+    if (-not $supported) {
         $displayKind = if ([string]::Equals(
                 [string]$PlatformKind,
                 'ServerCore',

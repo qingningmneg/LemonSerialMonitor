@@ -2961,6 +2961,24 @@ Describe 'CommMonitor ownership root resolution' {
                 -PathProbe (New-CommMonitorTestPathProbe @{$appRoot = $record}) } | Should Throw
     }
 
+    It 'resolves desktop installation roots for Windows build <Build>' -TestCases @(
+        @{ Build = 10240 }
+        @{ Build = 26200 }
+        @{ Build = 28000 }
+        @{ Build = 99999 }
+    ) {
+        param($Build)
+
+        $roots = Resolve-CommMonitorTestOwnershipRoots `
+            -PlatformKind Desktop -PlatformBuild $Build `
+            -PlatformComponents @('WPF', 'Service', 'Driver', 'AI', 'StartMenuShortcut') `
+            -ProgramFilesPath $programFiles -ProgramDataPath $programData `
+            -AuthorizedUserBinding $authorizedBinding `
+            -PathProbe (New-CommMonitorTestPathProbe)
+
+        $roots.Platform.Build | Should Be $Build
+    }
+
     It 'accepts only validated client and server component matrices' {
         $clientCommon = @{
             ProgramFilesPath = $programFiles
@@ -2971,7 +2989,7 @@ Describe 'CommMonitor ownership root resolution' {
 
         { Resolve-CommMonitorTestOwnershipRoots @clientCommon `
                 -PlatformKind Desktop `
-                -PlatformBuild 26200 `
+                -PlatformBuild 10239 `
                 -PlatformComponents @('WPF', 'Service', 'Driver', 'AI', 'StartMenuShortcut') } |
             Should Throw
         { Resolve-CommMonitorTestOwnershipRoots @clientCommon `
@@ -2988,6 +3006,11 @@ Describe 'CommMonitor ownership root resolution' {
                 -PlatformKind ServerDesktop `
                 -PlatformBuild 99999 `
                 -PlatformComponents @('WPF', 'Service', 'Driver', 'AI', 'StartMenuShortcut') } |
+            Should Throw
+        { Resolve-CommMonitorTestOwnershipRoots @clientCommon `
+                -PlatformKind ServerCore `
+                -PlatformBuild 28000 `
+                -PlatformComponents @('Headless', 'Service', 'Driver', 'AI') } |
             Should Throw
     }
 
@@ -5477,6 +5500,15 @@ Describe 'CommMonitor canonical ownership schema' {
         Assert-CommMonitorTestThrowsLike `
             -Action { New-CommMonitorOwnershipPayload @arguments } `
             -MessagePattern "requires platform component 'Headless'"
+    }
+
+    It 'preserves Windows 11 26H1 in the desktop ownership manifest' {
+        $arguments = New-CommMonitorTestOwnershipPayloadArguments
+        $arguments.Platform.build = 28000
+
+        $payload = New-CommMonitorOwnershipPayload @arguments
+
+        $payload.platform.build | Should Be 28000
     }
 
     It 'returns a payload bound to a validated platform component snapshot' {
