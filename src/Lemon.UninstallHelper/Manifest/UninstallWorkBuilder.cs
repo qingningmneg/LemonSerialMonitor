@@ -7,7 +7,7 @@ namespace Lemon.UninstallHelper.Manifest;
 
 public static class UninstallWorkBuilder
 {
-    private const string ProductMarker = "CommMonitor:0.1.2";
+    private const string ProductMarker = "CommMonitor:0.1.3";
 
     public static byte[] Build(
         string installId,

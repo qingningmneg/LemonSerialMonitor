@@ -12,9 +12,9 @@
     <AssemblyTitle>Lemon串口监控卸载组件</AssemblyTitle>
     <Description>Lemon串口监控安全卸载组件</Description>
     <Company>Lemon Serial Monitor</Company>
-    <Version>0.1.2</Version>
-    <FileVersion>0.1.2.0</FileVersion>
-    <InformationalVersion>0.1.2</InformationalVersion>
+    <Version>0.1.3</Version>
+    <FileVersion>0.1.3.0</FileVersion>
+    <InformationalVersion>0.1.3</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
   </PropertyGroup>
   <ItemGroup>

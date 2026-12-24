@@ -82,10 +82,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass `
 
 ```text
 artifacts\installer\Lemon串口监控-安装程序-x64.exe
-artifacts\release\0.1.2\
+artifacts\release\0.1.3\
 ```
 
-`artifacts\installer\Lemon串口监控-安装程序-x64.exe` 是本地构建源文件名；`artifacts\release\0.1.2` 中的公开下载名与它分离，只包含六个可以公开上传的文件：
+`artifacts\installer\Lemon串口监控-安装程序-x64.exe` 是本地构建源文件名；`artifacts\release\0.1.3` 中的公开下载名与它分离，只包含六个可以公开上传的文件：
 
 1. `LemonSerialMonitor-Setup-x64.exe`
 2. `LemonSerialMonitor-User-Manual-zh-CN.pdf`
@@ -103,7 +103,7 @@ artifacts\release\0.1.2\
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass `
   -File .\scripts\Test-ReleaseBundle.ps1 `
-  -Version 0.1.2
+  -Version 0.1.3
 ```
 
 验证成功时会输出 `Status: Verified`、安装程序 SHA-256、签名证书指纹和文件数量；目录多出、缺少或被修改任何文件都会失败。

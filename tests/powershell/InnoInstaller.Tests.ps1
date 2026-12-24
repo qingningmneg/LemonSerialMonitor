@@ -85,11 +85,33 @@ Describe 'Lemon graphical installer contract' {
                 'DisableDirPage=no',
                 ('OutputBaseFilename=' + $productName + '-' +
                     $installerWord + '-x64'),
-                'UninstallFilesDir={commonappdata}\LemonSerialMonitor\Installer',
                 'ChineseSimplified.isl',
                 'LicenseFile=')) {
             $text.Contains($required) | Should Be $true
         }
+    }
+
+    It 'keeps both Inno entry files accessible before elevation and separate from protected state' {
+        $text = Get-Content -Raw -LiteralPath $innoPath -Encoding UTF8
+        $directory = [regex]::Match(
+            $text, '(?m)^UninstallFilesDir=(.+)$').Groups[1].Value.Trim()
+        $directory | Should Be '{commonpf64}\LemonSerialMonitor Uninstall'
+        $text.Contains("InstallerRoot = '{commonappdata}\LemonSerialMonitor\Installer'") |
+            Should Be $true
+        $text | Should Match (
+            '(?s)function PrepareToInstall\b.*?UninstallDirectoryOverlapsApp\(' +
+            'WizardDirValue\).*?Exit;.*?RunInstallTransaction\(')
+    }
+
+    It 'shows the current uninstall failure and preserves a retriable entry point' {
+        $text = Get-Content -Raw -LiteralPath $innoPath -Encoding UTF8
+        $run = [regex]::Match($text,
+            '(?s)procedure RunUninstallTransaction\b.*?\r?\nend;').Value
+        $run | Should Match (
+            '(?s)DeleteFile\(ResultPath\).*?ExecutePowerShellFile\(.*?' +
+            'LoadTextFile\(ResultPath, ResultJson\).*?if ResultCode <> 0 then\s*' +
+            'RaiseException\(UninstallFailureText\(ResultJson, ResultPath\)\).*?' +
+            'DeleteFinalProtectedState\(ResultPath\)')
     }
 
     It 'extracts the complete payload and runs only absolute hidden PowerShell file entrypoints' {
@@ -148,6 +170,15 @@ Describe 'Lemon graphical installer contract' {
                 'ExitProcess(3010)')) {
             $text.Contains($required) | Should Be $true
         }
+    }
+
+    It 'never blocks a silent startup continuation on a missing state prompt' {
+        $text = Get-Content -Raw -LiteralPath $innoPath -Encoding UTF8
+        $init = [regex]::Match($text,
+            '(?s)function InitializeUninstall\b.*?\r?\nend;').Value
+        $init | Should Match (
+            '(?s)if not LoadProtectedInstallId\(UninstallId\) then\s*begin\s*' +
+            'Log\(.*?\);\s*if not UninstallSilent then\s*MsgBox\(.*?\);\s*Exit;')
     }
 
     It 'explains pending restart as Windows driver or device-stack cleanup' {

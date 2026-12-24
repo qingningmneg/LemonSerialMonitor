@@ -1,5 +1,5 @@
 #define ProductName "Lemon串口监控"
-#define ProductVersion "0.1.2"
+#define ProductVersion "0.1.3"
 #define ProductAppId "{F5B0783F-74F4-4058-90D1-5A4ACC4254A7}"
 #define PayloadRoot "..\artifacts\phase1"
 
@@ -25,7 +25,9 @@ MinVersion=10.0.10240
 LicenseFile=TEST_CERTIFICATE_AGREEMENT.zh-CN.txt
 OutputDir=..\artifacts\installer
 OutputBaseFilename=Lemon串口监控-安装程序-x64
-UninstallFilesDir={commonappdata}\LemonSerialMonitor\Installer
+; Inno reads both its EXE and DAT before requesting elevation. Keep them
+; outside the admin-only state and the trees removed before a reboot.
+UninstallFilesDir={commonpf64}\LemonSerialMonitor Uninstall
 UninstallDisplayName=Lemon串口监控
 UninstallDisplayIcon={app}\app\Lemon.SerialMonitor.exe
 Compression=lzma2/ultra64
@@ -334,7 +336,7 @@ var
 begin
   Result := LoadStringFromFile(FileName, Bytes);
   if Result then
-    Value := String(Bytes)
+    Value := Utf8Decode(Bytes)
   else
     Value := '';
 end;
@@ -350,7 +352,7 @@ var
   KeyText: String;
   KeyPosition: Integer;
   Cursor: Integer;
-  ValueStart: Integer;
+  Decoded: String;
 begin
   Result := '';
   KeyText := '"' + PropertyName + '"';
@@ -369,12 +371,32 @@ begin
   if (Cursor > Length(Json)) or (Json[Cursor] <> '"') then
     Exit;
   Cursor := Cursor + 1;
-  ValueStart := Cursor;
-  while (Cursor <= Length(Json)) and (Json[Cursor] <> '"') do
+  Decoded := '';
+  while Cursor <= Length(Json) do
+  begin
+    if Json[Cursor] = '"' then
+    begin
+      Result := Decoded;
+      Exit;
+    end;
+    if Json[Cursor] = '\' then
+    begin
+      Cursor := Cursor + 1;
+      if Cursor > Length(Json) then
+        Exit;
+      case Json[Cursor] of
+        '"', '\', '/': Decoded := Decoded + Json[Cursor];
+        'r': Decoded := Decoded + #13;
+        'n': Decoded := Decoded + #10;
+        't': Decoded := Decoded + #9;
+      else
+        Decoded := Decoded + '\' + Json[Cursor];
+      end;
+    end
+    else
+      Decoded := Decoded + Json[Cursor];
     Cursor := Cursor + 1;
-  if Cursor > Length(Json) then
-    Exit;
-  Result := Copy(Json, ValueStart, Cursor - ValueStart);
+  end;
 end;
 
 function IsCanonicalUserSid(const Value: String): Boolean;
@@ -528,6 +550,17 @@ begin
   Result := True;
 end;
 
+function UninstallDirectoryOverlapsApp(const AppDir: String): Boolean;
+var
+  AppPath, UninstallPath: String;
+begin
+  AppPath := AddBackslash(ExpandFileName(AppDir));
+  UninstallPath := AddBackslash(ExpandFileName(
+    ExpandConstant('{#SetupSetting("UninstallFilesDir")}')));
+  Result := (CompareText(Copy(AppPath, 1, Length(UninstallPath)), UninstallPath) = 0) or
+    (CompareText(Copy(UninstallPath, 1, Length(AppPath)), AppPath) = 0);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   ExtractedCount: Integer;
@@ -539,6 +572,11 @@ begin
     if not CheckInstallEnvironment(ErrorText) then
     begin
       Result := '安装环境检查未通过。' + #13#10 + ErrorText;
+      Exit;
+    end;
+    if UninstallDirectoryOverlapsApp(WizardDirValue) then
+    begin
+      Result := '安装位置与卸载程序目录重叠。请返回并选择其他安装位置。';
       Exit;
     end;
     if not PayloadExtracted then
@@ -731,8 +769,10 @@ begin
   Result := False;
   if not LoadProtectedInstallId(UninstallId) then
   begin
-    MsgBox('受保护的安装记录不存在或无法读取，卸载已停止。',
-      mbError, MB_OK);
+    Log('Protected installation record missing or unreadable. Uninstall stopped.');
+    if not UninstallSilent then
+      MsgBox('受保护的安装记录不存在或无法读取，卸载已停止。',
+        mbError, MB_OK);
     Exit;
   end;
 
@@ -768,6 +808,18 @@ begin
   RemoveDir(ProtectedInstallerPath('state'));
 end;
 
+function UninstallFailureText(const ResultJson, ResultPath: String): String;
+var
+  Detail: String;
+begin
+  Result := '卸载尚未完成。';
+  Detail := JsonStringValue(ResultJson, 'Message');
+  if Detail <> '' then
+    Result := Result + #13#10 + Detail;
+  Result := Result + #13#10 + '请保留安装目录。若文件被占用，请关闭相关程序后重试。' + #13#10 +
+    '管理员可查看详细记录：' + #13#10 + ResultPath;
+end;
+
 procedure RunUninstallTransaction;
 var
   ResultCode: Integer;
@@ -785,6 +837,8 @@ begin
   if ResumeUninstall then
     Arguments := Arguments + ' -Resume';
 
+  if FileExists(ResultPath) and (not DeleteFile(ResultPath)) then
+    RaiseException('无法清理上一次卸载结果，请检查文件是否被占用。');
   if not ExecutePowerShellFile(ScriptPath, Arguments, ResultCode) then
     RaiseException('无法启动完整卸载事务。错误代码：' +
       IntToStr(ResultCode));
@@ -806,7 +860,7 @@ begin
     ExitProcess(3010);
   end;
   if ResultCode <> 0 then
-    RaiseException('完整卸载失败。请保留安装目录并查看卸载日志。');
+    RaiseException(UninstallFailureText(ResultJson, ResultPath));
   if ResultStatus <> 'Completed' then
     RaiseException('卸载完成状态与结果文件不一致。');
 

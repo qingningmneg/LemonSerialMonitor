@@ -23,7 +23,7 @@ Installation requires local administrator privileges. The driver currently uses 
 
 The computer's UEFI firmware manages Secure Boot. Setup cannot turn it off with a click in Windows. Setup does not suspend or modify BitLocker or use `nointegritychecks` to bypass Windows security mechanisms.
 
-The 0.1.2 installation files use local test signing and have no Microsoft trust chain and no RFC 3161 public timestamp. The test certificate cannot be imported until setup has obtained administrator privileges, so the first run may still show SmartScreen or **Unknown publisher** (`未知发布者`); this is not production code signing. Download only from this project's Release and verify the SHA-256.
+The 0.1.3 installation files use local test signing and have no Microsoft trust chain and no RFC 3161 public timestamp. Setup needs administrator privileges to import the test certificate. Windows may therefore show SmartScreen or **Unknown publisher** (`未知发布者`) on first launch. Download only from this project's Release and verify the SHA-256.
 
 ## Verify After Downloading
 
@@ -123,7 +123,7 @@ Pay particular attention to the platform, Secure Boot, `TESTSIGNING`, test certi
 
 ## Updating During Normal Use
 
-The current 0.1.2 installer does not perform an in-place overwrite of an existing modern installation. When a new version is released:
+Version 0.1.3 requires a clean installation. Follow these steps to upgrade.
 
 1. **Stop** (`停止`) monitoring.
 2. Export or back up the data you need to retain.
@@ -135,23 +135,14 @@ Do not directly overwrite a running service, driver, or installation-state file.
 
 ## Full Uninstall
 
-Recommended entry point:
+**Back up any data you need outside the application’s directories before you start.** A full uninstall cannot be undone.
 
-1. Open Windows **Settings** (`设置`).
-2. Go to **Apps** (`应用`) → **Installed apps** (`已安装的应用`).
-3. Find `Lemon串口监控` (Lemon Serial Monitor).
-4. Click **Uninstall** (`卸载`).
-5. Read and confirm the data-deletion warning.
-6. Allow administrator privileges.
-7. If prompted to reboot, save your work and restart the computer; after reboot, the uninstaller automatically continues and verifies the result.
+1. Open Windows **Settings → Apps → Installed apps**.
+2. Find **Lemon串口监控** (Lemon Serial Monitor) and select **Uninstall**.
+3. Approve the Windows administrator prompt. Review the data-deletion warning and confirm only if you are ready to proceed.
+4. If prompted, save your work and restart. The uninstaller will continue cleanup and verify the result after restart.
 
-When troubleshooting a broken Windows Settings entry, an administrator can instead run the uninstaller from the protected installer directory in an elevated session:
-
-```text
-%ProgramData%\LemonSerialMonitor\Installer\unins000.exe
-```
-
-It is normal for regular users to be unable to browse this protected directory directly. For routine uninstallation, always use the Windows Settings entry above.
+Starting with 0.1.3, Windows Settings launches the uninstaller from `%ProgramFiles%\LemonSerialMonitor Uninstall`. Windows can read the executable before requesting administrator privileges. Installation records, scripts, and the cleanup helper remain in the protected `%ProgramData%\LemonSerialMonitor\Installer` directory.
 
 A full uninstall permanently deletes:
 
@@ -175,6 +166,18 @@ The simplest method is to stop monitoring in the desktop application, export CSV
 To retain the complete session database, first stop monitoring, then have an administrator back up the entire Sessions directory, including the matching `-wal` and `-shm` files. Do not copy only the main database and then delete the WAL.
 
 ## Uninstallation Problems
+
+**Windows cannot access `unins000.exe` in versions 0.1.0–0.1.2**
+
+These versions installed the executable in a protected directory. Windows Settings can fail to open it before it can request administrator privileges. If the error names the exact path below, stop monitoring and back up any data you want to keep. Then right-click **Windows PowerShell**, select **Run as administrator**, approve the prompt, and run the following command.
+
+```powershell
+& "$env:ProgramData\LemonSerialMonitor\Installer\unins000.exe"
+```
+
+This opens the original uninstall wizard. Check the deletion warning before you confirm. If the file is missing or the wizard reports a cleanup error, keep the installation directory and logs for diagnosis. Leave the directory permissions and Secure Boot settings unchanged.
+
+**Other issues**
 
 - File-in-use prompt: close the desktop application and any tools using the relevant files, then reboot when prompted.
 - Items remain after reboot: do not manually delete services or registry entries. Keep the uninstall log and prompt text, and collect status information as described in [Troubleshooting](TROUBLESHOOTING.en.md).

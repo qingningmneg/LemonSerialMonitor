@@ -128,17 +128,16 @@ function Set-LemonProtectedStateAcl {
 function Get-LemonUpperFiltersSnapshot {
     $key = Get-Item -LiteralPath $portsClassPath
     $present = @($key.GetValueNames()) -contains 'UpperFilters'
+    [string[]]$values = @()
+    if ($present) {
+        $values = [string[]]@($key.GetValue(
+                'UpperFilters',
+                $null,
+                [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames))
+    }
     return [pscustomobject][ordered]@{
         Present = $present
-        Values = if ($present) {
-            [string[]]@($key.GetValue(
-                    'UpperFilters',
-                    $null,
-                    [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames))
-        }
-        else {
-            [string[]]@()
-        }
+        Values = $values
     }
 }
 
@@ -203,18 +202,51 @@ function Remove-LemonOwnedCertificate {
 function Remove-LemonProtectedTree {
     param([AllowNull()][string] $Path)
 
-    if ([string]::IsNullOrWhiteSpace($Path) -or
-        -not (Test-Path -LiteralPath $Path)) {
-        return $true
-    }
-    [void](Assert-CommMonitorNoReparsePoint -Path $Path)
-    Assert-CommMonitorTrustedDirectory -Path $Path
-    try {
-        Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
-        return -not (Test-Path -LiteralPath $Path)
-    }
-    catch [IO.IOException] {
-        return $false
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $true }
+
+    # SCM can report Stopped while the service still has runtime DLLs mapped.
+    $delays = @(100, 250, 500, 1000, 2000)
+    $lockErrors = @(32, 33, 1224) # Sharing violation, lock violation, mapped file.
+    for ($attempt = 0; ; $attempt++) {
+        if (-not (Test-Path -LiteralPath $Path -ErrorAction Stop)) { return $true }
+        # Includes a reparse-point check of the entire tree, also on retries.
+        Assert-CommMonitorTrustedDirectory -Path $Path
+        try {
+            Remove-Item -LiteralPath $Path -Recurse -Force -ErrorAction Stop
+            return -not (Test-Path -LiteralPath $Path -ErrorAction Stop)
+        }
+        catch [IO.IOException] {
+            if (($_.Exception.HResult -band 0xffff) -notin $lockErrors) { throw }
+            if ($attempt -eq $delays.Count) { return $false }
+        }
+        catch [UnauthorizedAccessException] {
+            $file = $_.TargetObject
+            if ($file -isnot [IO.FileInfo] -or
+                -not $file.FullName.StartsWith(
+                    $Path.TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase)) {
+                throw
+            }
+            if ($attempt -eq $delays.Count) {
+                # Deleting a mapped image can report access denied. Opening
+                # the existing file for write (without writing) distinguishes
+                # a sharing violation from a genuine permissions failure.
+                Assert-CommMonitorTrustedDirectory -Path $Path
+                try {
+                    [IO.File]::Open(
+                        $file.FullName,
+                        [IO.FileMode]::Open,
+                        [IO.FileAccess]::Write,
+                        [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete).Dispose()
+                }
+                catch [IO.IOException] {
+                    if (($_.Exception.GetBaseException().HResult -band 0xffff) -in $lockErrors) {
+                        return $false
+                    }
+                }
+                throw
+            }
+        }
+        Start-Sleep -Milliseconds $delays[$attempt]
     }
 }
 

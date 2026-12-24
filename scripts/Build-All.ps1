@@ -38,8 +38,8 @@ $thirdPartyDocsOutput = Join-Path $docsOutput 'third-party'
 $thirdPartySourceRecordOutput = Join-Path $docsOutput 'third-party\SOURCE.md'
 $thirdPartyLicenseOutput = Join-Path $docsOutput `
     'third-party\Inno-Setup-Chinese-Simplified-Translation.LICENSE.txt'
-$currentReleaseDocumentName = 'RELEASE_NOTES_0.1.2.md'
-$currentReleaseEnglishDocumentName = 'RELEASE_NOTES_0.1.2.en.md'
+$currentReleaseDocumentName = 'RELEASE_NOTES_0.1.3.md'
+$currentReleaseEnglishDocumentName = 'RELEASE_NOTES_0.1.3.en.md'
 $publicDocumentNames = @(
     'INSTALL.md',
     'INSTALL.en.md',
@@ -320,8 +320,8 @@ function Assert-LemonPublishedMetadata {
         [Parameter(Mandatory)][string] $ProductName,
         [Parameter(Mandatory)][string] $FileDescription,
         [Parameter(Mandatory)][string] $CompanyName,
-        [string] $FileVersion = '0.1.2.0',
-        [string] $ProductVersion = '0.1.2'
+        [string] $FileVersion = '0.1.3.0',
+        [string] $ProductVersion = '0.1.3'
     )
 
     $normalizedPath = [IO.Path]::GetFullPath($FilePath)

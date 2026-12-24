@@ -22,6 +22,7 @@ $pairs = [ordered]@{
     'docs/RELEASE_NOTES_0.1.0.md' = 'docs/RELEASE_NOTES_0.1.0.en.md'
     'docs/RELEASE_NOTES_0.1.1.md' = 'docs/RELEASE_NOTES_0.1.1.en.md'
     'docs/RELEASE_NOTES_0.1.2.md' = 'docs/RELEASE_NOTES_0.1.2.en.md'
+    'docs/RELEASE_NOTES_0.1.3.md' = 'docs/RELEASE_NOTES_0.1.3.en.md'
 }
 
 $requiredSafetyTerms = @(

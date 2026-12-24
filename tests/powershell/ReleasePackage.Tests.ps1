@@ -498,7 +498,9 @@ Describe 'Lemon release bundle contract' {
                 'docs/RELEASE_NOTES_0.1.1.md',
                 'docs/RELEASE_NOTES_0.1.1.en.md',
                 'docs/RELEASE_NOTES_0.1.2.md',
-                'docs/RELEASE_NOTES_0.1.2.en.md')) {
+                'docs/RELEASE_NOTES_0.1.2.en.md',
+                'docs/RELEASE_NOTES_0.1.3.md',
+                'docs/RELEASE_NOTES_0.1.3.en.md')) {
             $text = Get-Content -Raw `
                 -LiteralPath (Join-Path $repoRoot $relativePath) `
                 -Encoding UTF8
@@ -519,7 +521,9 @@ Describe 'Lemon release bundle contract' {
                 'docs/RELEASE_NOTES_0.1.1.md',
                 'docs/RELEASE_NOTES_0.1.1.en.md',
                 'docs/RELEASE_NOTES_0.1.2.md',
-                'docs/RELEASE_NOTES_0.1.2.en.md')) {
+                'docs/RELEASE_NOTES_0.1.2.en.md',
+                'docs/RELEASE_NOTES_0.1.3.md',
+                'docs/RELEASE_NOTES_0.1.3.en.md')) {
             $text = Get-Content -Raw `
                 -LiteralPath (Join-Path $repoRoot $relativePath) `
                 -Encoding UTF8

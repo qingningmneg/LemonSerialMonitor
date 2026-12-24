@@ -163,6 +163,10 @@ Restore the business operation first:
 
 Do not retry repeatedly, manually delete driver services, or directly edit the Ports class `UpperFilters`. These actions destroy the pre-installation baseline and make recovery more difficult.
 
+## Windows Cannot Open the Uninstaller
+
+If Windows Settings cannot access `unins000.exe` in versions 0.1.0–0.1.2, back up your data first. Then [launch the old uninstall wizard from an administrator PowerShell window](INSTALL.en.md#uninstallation-problems). You can leave Secure Boot and directory permissions unchanged.
+
 ## Uninstall Reports a File in Use
 
 The uninstaller first closes this software's desktop application, AI client, and background service. If it still requests a restart, the usual reason is that the kernel driver, Ports class device stack, boot policy, or a Windows file lock has not yet been released—not that the user must manually terminate this software's processes. Save your work and restart; after signing in, wait for uninstall to finish. Do not delete the installation directory or cancel the scheduled task before restarting.

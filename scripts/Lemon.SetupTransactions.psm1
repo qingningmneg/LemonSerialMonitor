@@ -261,7 +261,8 @@ function Get-LemonUpperFiltersAfterUninstall {
     )
 
     $result = [Collections.Generic.List[string]]::new()
-    foreach ($value in @($Values)) {
+    # Enumerating null directly preserves a missing registry value as empty.
+    foreach ($value in $Values) {
         if (-not [string]::Equals(
                 [string]$value,
                 $Entry,

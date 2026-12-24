@@ -16,7 +16,7 @@ $ErrorActionPreference = 'Stop'
 $requiredInnoVersion = '6.7.3'
 $wingetPackageId = 'JRSoftware.InnoSetup'
 $repoRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
-$productVersion = '0.1.2'
+$productVersion = '0.1.3'
 $releaseNotesPath = Join-Path $repoRoot `
     "docs\RELEASE_NOTES_$productVersion.md"
 $payloadRoot = Join-Path $repoRoot 'artifacts\phase1'

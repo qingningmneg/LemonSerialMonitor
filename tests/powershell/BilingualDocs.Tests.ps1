@@ -17,6 +17,7 @@ $docPairs = [ordered]@{
     'docs/RELEASE_NOTES_0.1.0.md' = 'docs/RELEASE_NOTES_0.1.0.en.md'
     'docs/RELEASE_NOTES_0.1.1.md' = 'docs/RELEASE_NOTES_0.1.1.en.md'
     'docs/RELEASE_NOTES_0.1.2.md' = 'docs/RELEASE_NOTES_0.1.2.en.md'
+    'docs/RELEASE_NOTES_0.1.3.md' = 'docs/RELEASE_NOTES_0.1.3.en.md'
 }
 
 $safetyTerms = @(
@@ -132,24 +133,26 @@ $missingRealMirrors = @(
 )
 
 Describe 'Bilingual documentation guard' {
-    It 'defines exactly eleven pairs including all three release-note versions' {
-        $docPairs.Count | Should Be 11
+    It 'defines exactly twelve pairs including all four release-note versions' {
+        $docPairs.Count | Should Be 12
         $docPairs['docs/RELEASE_NOTES_0.1.0.md'] |
             Should Be 'docs/RELEASE_NOTES_0.1.0.en.md'
         $docPairs['docs/RELEASE_NOTES_0.1.1.md'] |
             Should Be 'docs/RELEASE_NOTES_0.1.1.en.md'
         $docPairs['docs/RELEASE_NOTES_0.1.2.md'] |
             Should Be 'docs/RELEASE_NOTES_0.1.2.en.md'
+        $docPairs['docs/RELEASE_NOTES_0.1.3.md'] |
+            Should Be 'docs/RELEASE_NOTES_0.1.3.en.md'
     }
 
-    It 'accepts all eleven complete bilingual document pairs' {
+    It 'accepts all twelve complete bilingual document pairs' {
         $root = Join-Path $TestDrive 'complete'
         New-BilingualDocsFixture -Root $root
 
         $output = Invoke-TestBilingualGuard -Root $root
 
         ($output -join [Environment]::NewLine) |
-            Should Be 'BILINGUAL_DOCS_OK=11'
+            Should Be 'BILINGUAL_DOCS_OK=12'
     }
 
     It 'rejects a missing English mirror' {
@@ -166,7 +169,8 @@ Describe 'Bilingual documentation guard' {
     It 'rejects a missing <Version> English release-note mirror by exact path' `
             -TestCases @(
         @{ Version = '0.1.1' },
-        @{ Version = '0.1.2' }
+        @{ Version = '0.1.2' },
+        @{ Version = '0.1.3' }
     ) {
         param([string] $Version)
 
@@ -301,7 +305,7 @@ Describe 'Bilingual documentation guard' {
         $output = @(& $fixtureGuard)
 
         ($output -join [Environment]::NewLine) |
-            Should Be 'BILINGUAL_DOCS_OK=11'
+            Should Be 'BILINGUAL_DOCS_OK=12'
     }
 
     It 'runs after the visible-brand step in the GitHub workflow' {
@@ -326,11 +330,11 @@ Describe 'Bilingual documentation guard' {
         $output = @(& $guardPath)
 
         ($output -join [Environment]::NewLine) |
-            Should Be 'BILINGUAL_DOCS_OK=11'
+            Should Be 'BILINGUAL_DOCS_OK=12'
     }
 }
 
-Describe 'Version 0.1.2 bilingual release documentation contract' {
+Describe 'Version 0.1.3 bilingual release documentation contract' {
     It 'pins the exact heading and reciprocal link in <RelativePath>' `
             -TestCases @(
         @{
@@ -352,6 +356,16 @@ Describe 'Version 0.1.2 bilingual release documentation contract' {
             Version = '0.1.2'
             RelativePath = 'docs/RELEASE_NOTES_0.1.2.en.md'
             Heading = '# Lemon Serial Monitor 0.1.2 Release Notes'
+        },
+        @{
+            Version = '0.1.3'
+            RelativePath = 'docs/RELEASE_NOTES_0.1.3.md'
+            Heading = '# Lemon串口监控 0.1.3 发布说明'
+        },
+        @{
+            Version = '0.1.3'
+            RelativePath = 'docs/RELEASE_NOTES_0.1.3.en.md'
+            Heading = '# Lemon Serial Monitor 0.1.3 Release Notes'
         }
     ) {
         param([string] $Version, [string] $RelativePath, [string] $Heading)
@@ -369,17 +383,17 @@ Describe 'Version 0.1.2 bilingual release documentation contract' {
             [StringComparison]::Ordinal) | Should Be $true
     }
 
-    It 'declares 0.1.2 current and links matching release notes in <RelativePath>' `
+    It 'declares 0.1.3 current and links matching release notes in <RelativePath>' `
             -TestCases @(
         @{
             RelativePath = 'README.md'
-            CurrentPattern = '当前版本为 `0\.1\.2`'
-            LinkPattern = '\[0\.1\.2 发布说明\]\(docs/RELEASE_NOTES_0\.1\.2\.md\)'
+            CurrentPattern = '当前版本为 `0\.1\.3`'
+            LinkPattern = '\[0\.1\.3 发布说明\]\(docs/RELEASE_NOTES_0\.1\.3\.md\)'
         },
         @{
             RelativePath = 'README.en.md'
-            CurrentPattern = 'The current version is `0\.1\.2`'
-            LinkPattern = '\[0\.1\.2 release notes\]\(docs/RELEASE_NOTES_0\.1\.2\.en\.md\)'
+            CurrentPattern = 'The current version is `0\.1\.3`'
+            LinkPattern = '\[0\.1\.3 release notes\]\(docs/RELEASE_NOTES_0\.1\.3\.en\.md\)'
         }
     ) {
         param(
@@ -399,12 +413,12 @@ Describe 'Version 0.1.2 bilingual release documentation contract' {
         @{
             RelativePath = 'README.md'
             HistoricalPattern = '0\.1\.0 历史基线[^\r\n]*Windows 11 x64 实机'
-            ForbiddenCurrentPattern = '0\.1\.[12][^\r\n]*Windows 11 x64 实机[^\r\n]*(?:完成|验收)'
+            ForbiddenCurrentPattern = '0\.1\.[123][^\r\n]*Windows 11 x64 实机[^\r\n]*(?:完成|验收)'
         },
         @{
             RelativePath = 'README.en.md'
             HistoricalPattern = '0\.1\.0 historical baseline[^\r\n]*physical Windows 11 x64'
-            ForbiddenCurrentPattern = '0\.1\.[12][^\r\n]*physical Windows 11 x64[^\r\n]*(?:completed|acceptance)'
+            ForbiddenCurrentPattern = '0\.1\.[123][^\r\n]*physical Windows 11 x64[^\r\n]*(?:completed|acceptance)'
         }
     ) {
         param(
@@ -419,7 +433,7 @@ Describe 'Version 0.1.2 bilingual release documentation contract' {
         $text | Should Not Match $ForbiddenCurrentPattern
     }
 
-    It 'pins the 0.1.2 six-asset and five-hash build contract in <RelativePath>' `
+    It 'pins the 0.1.3 six-asset and five-hash build contract in <RelativePath>' `
             -TestCases @(
         @{
             RelativePath = 'docs/BUILD.md'
@@ -440,29 +454,29 @@ Describe 'Version 0.1.2 bilingual release documentation contract' {
 
         $text = Get-RepositoryDocumentText -RelativePath $RelativePath
 
-        $text | Should Match ([regex]::Escape('artifacts\release\0.1.2'))
-        $text | Should Match ([regex]::Escape('-Version 0.1.2'))
+        $text | Should Match ([regex]::Escape('artifacts\release\0.1.3'))
+        $text | Should Match ([regex]::Escape('-Version 0.1.3'))
         $text | Should Match $SixAssetPattern
         $text | Should Match $FiveHashPattern
     }
 
-    It 'identifies the current 0.1.2 local test-signed release in <RelativePath>' `
+    It 'identifies the current 0.1.3 local test-signed release in <RelativePath>' `
             -TestCases @(
         @{
             RelativePath = 'docs/INSTALL.md'
-            Pattern = '0\.1\.2 的安装文件使用本地测试签名'
+            Pattern = '0\.1\.3 的安装文件使用本地测试签名'
         },
         @{
             RelativePath = 'docs/INSTALL.en.md'
-            Pattern = 'The 0\.1\.2 installation files use local test signing'
+            Pattern = 'The 0\.1\.3 installation files use local test signing'
         },
         @{
             RelativePath = 'docs/SECURITY.md'
-            Pattern = '0\.1\.2 使用本地测试证书'
+            Pattern = '0\.1\.3 使用本地测试证书'
         },
         @{
             RelativePath = 'docs/SECURITY.en.md'
-            Pattern = 'Version 0\.1\.2 uses a local test certificate'
+            Pattern = 'Version 0\.1\.3 uses a local test certificate'
         }
     ) {
         param([string] $RelativePath, [string] $Pattern)
